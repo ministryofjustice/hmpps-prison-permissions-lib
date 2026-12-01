@@ -1,5 +1,6 @@
-import { PrisonUser } from '../types/internal/user/HmppsUser'
-import CaseLoad from '../types/internal/user/CaseLoad'
+import type { PrisonUser } from '../types/internal/user/HmppsUser'
+import { Role } from '../types/internal/user/Role'
+import { caseLoadMock } from './CaseloadMocks'
 
 export const prisonUserMock: PrisonUser = {
   authSource: 'nomis',
@@ -8,8 +9,8 @@ export const prisonUserMock: PrisonUser = {
   staffId: 1111,
   name: 'JOHN SMITH',
   displayName: 'John Smith',
-  caseLoads: [{ caseLoadId: 'MDI', currentlyActive: true } as CaseLoad],
-  activeCaseLoadId: 'MDI',
-  userRoles: [],
+  caseLoads: [caseLoadMock],
+  activeCaseLoadId: caseLoadMock.caseLoadId,
+  userRoles: [Role.Prison],
   keyWorkerAtPrisons: {},
 }

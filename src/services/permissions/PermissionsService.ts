@@ -1,10 +1,11 @@
 import type bunyan from 'bunyan'
 import { ApiConfig, AuthenticationClient } from '@ministryofjustice/hmpps-rest-client'
 import { TelemetryClient } from '../../types/public/telemetry/TelemetryClient'
-import Prisoner from '../../data/hmppsPrisonerSearch/interfaces/Prisoner'
 import { HmppsUser } from '../../types/internal/user/HmppsUser'
 import PermissionsLogger from './PermissionsLogger'
 import PrisonerSearchClient from '../../data/hmppsPrisonerSearch/PrisonerSearchClient'
+import type { PrisonerSearchClientInterface } from '../../data/hmppsPrisonerSearch/interfaces/Client'
+import type Prisoner from '../../data/hmppsPrisonerSearch/interfaces/Prisoner'
 import sentenceAndOffenceCheck from './checks/domains/sentenceAndOffence/SentenceAndOffenceCheck'
 import baseCheck from './checks/baseCheck/BaseCheck'
 import PrisonerPermissionsContext from '../../types/internal/permissions/PrisonerPermissionsContext'
@@ -26,12 +27,6 @@ import { Role } from '../../types/internal/user/Role'
 import { isGranted } from '../../types/public/permissions/prisoner/PrisonerPermissionsUtils'
 
 export default class PermissionsService {
-  private readonly prisonerSearchClient: PrisonerSearchClient
-
-  readonly permissionsLogger: PermissionsLogger
-
-  private readonly readOnly: boolean
-
   static create({
     prisonerSearchConfig,
     authenticationClient,
@@ -45,7 +40,7 @@ export default class PermissionsService {
     telemetryClient?: TelemetryClient
     readOnly?: boolean
   }): PermissionsService {
-    return new PermissionsService(
+    return new this(
       new PrisonerSearchClient(logger, prisonerSearchConfig, authenticationClient),
       new PermissionsLogger(logger, telemetryClient),
       readOnly,
@@ -53,14 +48,10 @@ export default class PermissionsService {
   }
 
   private constructor(
-    prisonerSearchClient: PrisonerSearchClient,
-    permissionsLogger: PermissionsLogger,
-    readOnly: boolean,
-  ) {
-    this.prisonerSearchClient = prisonerSearchClient
-    this.permissionsLogger = permissionsLogger
-    this.readOnly = readOnly
-  }
+    private readonly prisonerSearchClient: PrisonerSearchClientInterface,
+    readonly permissionsLogger: PermissionsLogger,
+    private readonly readOnly: boolean = false,
+  ) {}
 
   public getPrisonerPermissions({
     user,

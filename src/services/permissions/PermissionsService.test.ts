@@ -1,8 +1,8 @@
 import PermissionsService from './PermissionsService'
-import PrisonerSearchClient from '../../data/hmppsPrisonerSearch/PrisonerSearchClient'
 import PermissionsLogger from './PermissionsLogger'
 import Prisoner from '../../data/hmppsPrisonerSearch/interfaces/Prisoner'
 import { PrisonerBasePermission } from '../../types/public/permissions/prisoner/PrisonerPermissions'
+import { prisonerSearchClientMock } from '../../testUtils/ApiClientMocks'
 import { prisonUserMock } from '../../testUtils/UserMocks'
 import { prisonerMock } from '../../testUtils/PrisonerMocks'
 import { PersonSentenceCalculationPermission } from '../../types/public/permissions/domains/sentenceAndOffence/personSentenceCalculation/PersonSentenceCalculationPermissions'
@@ -13,20 +13,16 @@ import { HmppsUser } from '../../types/internal/user/HmppsUser'
 
 jest.mock('./PermissionsLogger')
 
-const MockedPermissionsLogger = PermissionsLogger as jest.MockedClass<typeof PermissionsLogger>
-
 describe('PermissionsService', () => {
-  let prisonerSearchClient: PrisonerSearchClient
-  let permissionsLogger: PermissionsLogger
+  const prisonerSearchClient = prisonerSearchClientMock()
+  const permissionsLogger = jest.mocked(new PermissionsLogger(console))
   let service: PermissionsService
 
   beforeEach(() => {
     jest.resetAllMocks()
-    prisonerSearchClient = { getPrisonerDetails: jest.fn() } as unknown as PrisonerSearchClient
-    permissionsLogger = new MockedPermissionsLogger(console)
 
     // @ts-expect-error - We are using a private constructor here for testing
-    service = new (PermissionsService as unknown)(prisonerSearchClient, permissionsLogger)
+    service = new PermissionsService(prisonerSearchClient, permissionsLogger)
   })
 
   describe('getPrisonerPermissions', () => {
@@ -98,7 +94,7 @@ describe('PermissionsService', () => {
 
       beforeEach(() => {
         // @ts-expect-error - We are using a private constructor here for testing
-        readOnlyService = new (PermissionsService as unknown)(prisonerSearchClient, permissionsLogger, true)
+        readOnlyService = new PermissionsService(prisonerSearchClient, permissionsLogger, true)
       })
 
       it('allows read permissions when readOnly is true', () => {
@@ -293,7 +289,7 @@ describe('PermissionsService', () => {
     it('returns result from Prisoner Search client', async () => {
       const prisonerData = { prisonerNumber: 'A1234BC' } as Prisoner
 
-      prisonerSearchClient.getPrisonerDetails = jest.fn(() => Promise.resolve(prisonerData))
+      prisonerSearchClient.getPrisonerDetails.mockResolvedValue(prisonerData)
 
       expect(await service.getPrisonerDetails('A1234BC')).toEqual(prisonerData)
     })
