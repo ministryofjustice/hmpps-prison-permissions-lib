@@ -2,6 +2,10 @@
 
 Please use this to capture reasoning behind changes:
 
+## 6.0.0-beta
+
+Adds support for checking whether a person is classed as a high-profile prisoner.
+
 ## 5.3.1
 
 No real changes, just a maintenance release.
