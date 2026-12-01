@@ -3,6 +3,7 @@ export { default as PermissionsService } from './services/permissions/Permission
 
 // Middleware:
 export { default as prisonerPermissionsGuard } from './middleware/PrisonerPermissionsGuard'
+export { getPrisonerNumberFrom, getPrisonerNumberFromPath } from './middleware/helpers/getPrisonerNumberFunction'
 
 // View:
 export { default as setupNunjucksPermissions } from './view/SetupNunjucksPermissions'

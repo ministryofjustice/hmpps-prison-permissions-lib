@@ -1,15 +1,16 @@
 import type { NextFunction, Request, Response } from 'express'
-import { PrisonerPermission } from '../types/public/permissions/prisoner/PrisonerPermissions'
-import PermissionsService from '../services/permissions/PermissionsService'
+import type Prisoner from '../data/hmppsPrisonerSearch/interfaces/Prisoner'
+import type PermissionsService from '../services/permissions/PermissionsService'
 import PrisonerPermissionError from '../types/public/errors/PrisonerPermissionError'
-import Prisoner from '../data/hmppsPrisonerSearch/interfaces/Prisoner'
+import type { PrisonerPermission } from '../types/public/permissions/prisoner/PrisonerPermissions'
 import { isGranted } from '../types/public/permissions/prisoner/PrisonerPermissionsUtils'
+import { type GetPrisonerNumberFunction, getPrisonerNumberFrom } from './helpers/getPrisonerNumberFunction'
 
 export default function prisonerPermissionsGuard(
   permissionsService: PermissionsService,
   options: {
     requestDependentOn: PrisonerPermission[]
-    getPrisonerNumberFunction?: (req: Request) => string | undefined
+    getPrisonerNumberFunction?: GetPrisonerNumberFunction
   },
 ) {
   const { requestDependentOn, getPrisonerNumberFunction = getPrisonerNumberFrom } = options
@@ -44,22 +45,14 @@ export default function prisonerPermissionsGuard(
   }
 }
 
-function getPrisonerNumberFrom(req: Request): string | undefined {
-  if (req.params?.prisonerNumber) {
-    return req.params.prisonerNumber
-  }
-  if (req.query?.prisonerNumber) {
-    return req.query.prisonerNumber as string
-  }
-  return undefined
-}
-
 async function getPrisonerData(
   req: Request,
   permissionsService: PermissionsService,
-  getPrisonerNumberFunction: (req: Request) => string | undefined,
+  getPrisonerNumberFunction: GetPrisonerNumberFunction,
 ): Promise<Prisoner | undefined> {
-  if (req.middleware?.prisonerData) return req.middleware?.prisonerData
+  if (req.middleware?.prisonerData) {
+    return req.middleware.prisonerData
+  }
   const prisonerNumber = getPrisonerNumberFunction(req)
   return prisonerNumber ? permissionsService.getPrisonerDetails(prisonerNumber) : undefined
 }
