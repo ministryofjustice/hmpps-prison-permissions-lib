@@ -26,6 +26,30 @@ describe('PermissionsService', () => {
     service = new PermissionsService(prisonerSearchClient, permissionsLogger)
   })
 
+  describe('service creation', () => {
+    it.each([
+      { scenario: 'normal permissions', extraParams: {}, expectReadOnly: false },
+      { scenario: 'read-only permissions', extraParams: { readOnly: true }, expectReadOnly: true },
+    ])(
+      'public static create method should call private constructor for $scenario',
+      ({ extraParams, expectReadOnly }) => {
+        const newService = PermissionsService.create({
+          prisonerSearchConfig: {
+            url: 'http://localhost/prisonerSearch',
+            timeout: { response: 3_000, deadline: 10_000 },
+            agent: { timeout: 3_000 },
+          },
+          authenticationClient: { getToken: jest.fn().mockResolvedValue('token583') },
+          ...extraParams,
+        })
+
+        expect(newService).toHaveProperty('prisonerSearchClient')
+        expect(newService).toHaveProperty('permissionsLogger')
+        expect(newService).toHaveProperty('readOnly', expectReadOnly)
+      },
+    )
+  })
+
   describe('getPrisonerPermissions', () => {
     // Individual permission tests are covered in their respective check test files
     it('generates prisoner permissions', () => {
