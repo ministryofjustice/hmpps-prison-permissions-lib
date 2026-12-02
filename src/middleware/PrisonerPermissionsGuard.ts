@@ -1,13 +1,13 @@
 import type { NextFunction, Request, Response } from 'express'
 import type Prisoner from '../data/hmppsPrisonerSearch/interfaces/Prisoner'
-import type PermissionsService from '../services/permissions/PermissionsService'
+import type { PermissionsServiceInterface } from '../services/permissions/interfaces/PermissionsService'
 import PrisonerPermissionError from '../types/public/errors/PrisonerPermissionError'
 import type { PrisonerPermission } from '../types/public/permissions/prisoner/PrisonerPermissions'
 import { isGranted } from '../types/public/permissions/prisoner/PrisonerPermissionsUtils'
 import { type GetPrisonerNumberFunction, getPrisonerNumberFrom } from './helpers/getPrisonerNumberFunction'
 
 export default function prisonerPermissionsGuard(
-  permissionsService: PermissionsService,
+  permissionsService: PermissionsServiceInterface,
   options: {
     requestDependentOn: PrisonerPermission[]
     getPrisonerNumberFunction?: GetPrisonerNumberFunction
@@ -47,7 +47,7 @@ export default function prisonerPermissionsGuard(
 
 async function getPrisonerData(
   req: Request,
-  permissionsService: PermissionsService,
+  permissionsService: PermissionsServiceInterface,
   getPrisonerNumberFunction: GetPrisonerNumberFunction,
 ): Promise<Prisoner | undefined> {
   if (req.middleware?.prisonerData) {

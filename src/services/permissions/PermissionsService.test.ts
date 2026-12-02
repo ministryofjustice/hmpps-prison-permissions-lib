@@ -1,22 +1,23 @@
-import PermissionsService from './PermissionsService'
-import PermissionsLogger from './PermissionsLogger'
-import Prisoner from '../../data/hmppsPrisonerSearch/interfaces/Prisoner'
+import type Prisoner from '../../data/hmppsPrisonerSearch/interfaces/Prisoner'
+import type { PermissionsServiceInterface } from './interfaces/PermissionsService'
+import { PermissionCheckStatus } from '../../types/internal/permissions/PermissionCheckStatus'
+import type { HmppsUser } from '../../types/internal/user/HmppsUser'
+import { Role } from '../../types/internal/user/Role'
+import { PersonSentenceCalculationPermission } from '../../types/public/permissions/domains/sentenceAndOffence/personSentenceCalculation/PersonSentenceCalculationPermissions'
 import { PrisonerBasePermission } from '../../types/public/permissions/prisoner/PrisonerPermissions'
+import { isGranted } from '../../types/public/permissions/prisoner/PrisonerPermissionsUtils'
 import { prisonerSearchClientMock } from '../../testUtils/ApiClientMocks'
 import { prisonUserMock } from '../../testUtils/UserMocks'
 import { prisonerMock } from '../../testUtils/PrisonerMocks'
-import { PersonSentenceCalculationPermission } from '../../types/public/permissions/domains/sentenceAndOffence/personSentenceCalculation/PersonSentenceCalculationPermissions'
-import { PermissionCheckStatus } from '../../types/internal/permissions/PermissionCheckStatus'
-import { isGranted } from '../../types/public/permissions/prisoner/PrisonerPermissionsUtils'
-import { Role } from '../../types/internal/user/Role'
-import { HmppsUser } from '../../types/internal/user/HmppsUser'
+import PermissionsLogger from './PermissionsLogger'
+import PermissionsService from './PermissionsService'
 
 jest.mock('./PermissionsLogger')
 
 describe('PermissionsService', () => {
   const prisonerSearchClient = prisonerSearchClientMock()
   const permissionsLogger = jest.mocked(new PermissionsLogger(console))
-  let service: PermissionsService
+  let service: PermissionsServiceInterface
 
   beforeEach(() => {
     jest.resetAllMocks()
@@ -90,7 +91,7 @@ describe('PermissionsService', () => {
         ...prisonUserMock,
         userRoles: [Role.ReleaseDatesCalculator, Role.AdjustmentsMaintainer],
       }
-      let readOnlyService: PermissionsService
+      let readOnlyService: PermissionsServiceInterface
 
       beforeEach(() => {
         // @ts-expect-error - We are using a private constructor here for testing

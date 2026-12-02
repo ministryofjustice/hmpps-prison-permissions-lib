@@ -1,45 +1,41 @@
-import type bunyan from 'bunyan'
-import { ApiConfig, AuthenticationClient } from '@ministryofjustice/hmpps-rest-client'
-import { TelemetryClient } from '../../types/public/telemetry/TelemetryClient'
-import { HmppsUser } from '../../types/internal/user/HmppsUser'
-import PermissionsLogger from './PermissionsLogger'
-import PrisonerSearchClient from '../../data/hmppsPrisonerSearch/PrisonerSearchClient'
-import type { PrisonerSearchClientInterface } from '../../data/hmppsPrisonerSearch/interfaces/Client'
-import type Prisoner from '../../data/hmppsPrisonerSearch/interfaces/Prisoner'
-import sentenceAndOffenceCheck from './checks/domains/sentenceAndOffence/SentenceAndOffenceCheck'
-import baseCheck from './checks/baseCheck/BaseCheck'
-import PrisonerPermissionsContext from '../../types/internal/permissions/PrisonerPermissionsContext'
-import prisonerSpecificCheck from './checks/domains/prisonerSpecific/PrisonerSpecificCheck'
-import runningAPrisonCheck from './checks/domains/runningAPrison/RunningAPrisonCheck'
-import personCheck from './checks/domains/person/PersonCheck'
-import securityCheck from './checks/domains/security/SecurityCheck'
-import probationCheck from './checks/domains/probation/ProbationCheck'
-import interventionsCheck from './checks/domains/interventions/InterventionsCheck'
+import type PrisonerPermissionsContext from '../../types/internal/permissions/PrisonerPermissionsContext'
+import type { HmppsUser } from '../../types/internal/user/HmppsUser'
+import { Role } from '../../types/internal/user/Role'
 import {
   PrisonerBasePermission,
   PrisonerPermission,
   PrisonerPermissions,
 } from '../../types/public/permissions/prisoner/PrisonerPermissions'
+import { isGranted } from '../../types/public/permissions/prisoner/PrisonerPermissionsUtils'
+import PrisonerSearchClient from '../../data/hmppsPrisonerSearch/PrisonerSearchClient'
+import type { PrisonerSearchClientInterface } from '../../data/hmppsPrisonerSearch/interfaces/Client'
+import type Prisoner from '../../data/hmppsPrisonerSearch/interfaces/Prisoner'
+import baseCheck from './checks/baseCheck/BaseCheck'
+import interventionsCheck from './checks/domains/interventions/InterventionsCheck'
+import personCheck from './checks/domains/person/PersonCheck'
 import personPlanAndNeedsCheck from './checks/domains/personPlanAndNeeds/PersonPlanAndNeedsCheck'
+import probationCheck from './checks/domains/probation/ProbationCheck'
+import prisonerSpecificCheck from './checks/domains/prisonerSpecific/PrisonerSpecificCheck'
+import runningAPrisonCheck from './checks/domains/runningAPrison/RunningAPrisonCheck'
+import securityCheck from './checks/domains/security/SecurityCheck'
+import sentenceAndOffenceCheck from './checks/domains/sentenceAndOffence/SentenceAndOffenceCheck'
 import { baseCheckStatus } from './checks/baseCheck/status/BaseCheckStatus'
 import { upgradePermissions } from './utils/PermissionUtils'
-import { Role } from '../../types/internal/user/Role'
-import { isGranted } from '../../types/public/permissions/prisoner/PrisonerPermissionsUtils'
+import PermissionsLogger from './PermissionsLogger'
+import type {
+  GetPrisonerPermissions,
+  PermissionsServiceInterface,
+  PermissionsServiceOptions,
+} from './interfaces/PermissionsService'
 
-export default class PermissionsService {
-  static create({
+export default class PermissionsService implements PermissionsServiceInterface {
+  public static create({
     prisonerSearchConfig,
     authenticationClient,
     logger = console,
     telemetryClient,
     readOnly = false,
-  }: {
-    prisonerSearchConfig: ApiConfig
-    authenticationClient: AuthenticationClient
-    logger?: bunyan | typeof console
-    telemetryClient?: TelemetryClient
-    readOnly?: boolean
-  }): PermissionsService {
+  }: PermissionsServiceOptions): PermissionsServiceInterface {
     return new this(
       new PrisonerSearchClient(logger, prisonerSearchConfig, authenticationClient),
       new PermissionsLogger(logger, telemetryClient),
@@ -58,12 +54,7 @@ export default class PermissionsService {
     prisoner,
     requestDependentOn,
     duplicateRecords = [],
-  }: {
-    user: HmppsUser
-    prisoner: Prisoner
-    requestDependentOn: PrisonerPermission[]
-    duplicateRecords?: Prisoner[]
-  }): PrisonerPermissions {
+  }: GetPrisonerPermissions): PrisonerPermissions {
     const prisonerPermissions = this.calculatePrisonerPermissions({
       user,
       prisoner,

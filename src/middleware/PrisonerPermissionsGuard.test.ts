@@ -10,7 +10,7 @@ import {
   PrisonerPermission,
   PrisonerPermissions,
 } from '../types/public/permissions/prisoner/PrisonerPermissions'
-import PermissionsService from '../services/permissions/PermissionsService'
+import { permissionsServiceMock } from '../testUtils/PermissionsServiceMocks'
 import { prisonerPermissionPaths } from '../types/public/permissions/prisoner/PrisonerPermissionPaths'
 import { setPrisonerPermission } from '../services/permissions/utils/PermissionUtils'
 import { prisonerPermissionsMock } from '../testUtils/PrisonerPermissionsMock'
@@ -24,11 +24,13 @@ let res: Response
 let next: NextFunction
 
 describe('PrisonerPermissionsGuard', () => {
-  let permissionsService: PermissionsService
+  const permissionsService = permissionsServiceMock()
 
   let permissionsGuard: RequestHandler
 
   beforeEach(() => {
+    jest.resetAllMocks()
+
     res = { locals: { user: prisonUserMock } } as Response
     req = {
       params: { prisonerNumber: prisonerMock.prisonerNumber },
@@ -37,12 +39,6 @@ describe('PrisonerPermissionsGuard', () => {
       middleware: { prisonerData: prisonerMock },
     } as unknown as Request
     next = jest.fn()
-
-    permissionsService = {
-      getPrisonerPermissions: jest.fn(),
-      isUserAKeyWorkerAtPrison: jest.fn(),
-      getPrisonerDetails: jest.fn(),
-    } as unknown as PermissionsService
   })
 
   describe('required permissions checked', () => {
@@ -54,7 +50,7 @@ describe('PrisonerPermissionsGuard', () => {
 
         async function checkPermissionsGuard(permissions: PrisonerPermissions, expectSuccess: boolean) {
           permissionsGuard = prisonerPermissionsGuard(permissionsService, { requestDependentOn: [permission] })
-          permissionsService.getPrisonerPermissions = jest.fn(() => permissions)
+          permissionsService.getPrisonerPermissions.mockReturnValue(permissions)
 
           await permissionsGuard(req, res, next)
 
@@ -75,7 +71,7 @@ describe('PrisonerPermissionsGuard', () => {
         [PrisonerBasePermission.read]: true,
       } as unknown as PrisonerPermissions
 
-      permissionsService.getPrisonerPermissions = jest.fn(() => permissions)
+      permissionsService.getPrisonerPermissions.mockReturnValue(permissions)
 
       permissionsGuard = prisonerPermissionsGuard(permissionsService, {
         requestDependentOn: [PrisonerBasePermission.read, PersonSentenceCalculationPermission.read],
@@ -92,7 +88,7 @@ describe('PrisonerPermissionsGuard', () => {
         [PrisonerBasePermission.read]: true,
       } as unknown as PrisonerPermissions
 
-      permissionsService.getPrisonerPermissions = jest.fn(() => permissions)
+      permissionsService.getPrisonerPermissions.mockReturnValue(permissions)
 
       permissionsGuard = prisonerPermissionsGuard(permissionsService, {
         requestDependentOn: [PrisonerBasePermission.read, PersonSentenceCalculationPermission.read],
@@ -109,7 +105,7 @@ describe('PrisonerPermissionsGuard', () => {
         [PrisonerBasePermission.read]: false,
       } as unknown as PrisonerPermissions
 
-      permissionsService.getPrisonerPermissions = jest.fn(() => permissions)
+      permissionsService.getPrisonerPermissions.mockReturnValue(permissions)
 
       permissionsGuard = prisonerPermissionsGuard(permissionsService, {
         requestDependentOn: [PrisonerBasePermission.read, PersonSentenceCalculationPermission.read],
@@ -123,7 +119,7 @@ describe('PrisonerPermissionsGuard', () => {
 
   describe('prisoner data already available', () => {
     beforeEach(() => {
-      permissionsService.getPrisonerPermissions = jest.fn(() => examplePermissions)
+      permissionsService.getPrisonerPermissions.mockReturnValue(examplePermissions)
       permissionsGuard = prisonerPermissionsGuard(permissionsService, {
         requestDependentOn: [PrisonerBasePermission.read],
       })
@@ -139,9 +135,9 @@ describe('PrisonerPermissionsGuard', () => {
   describe('prisoner data retrieved from prisoner search', () => {
     beforeEach(() => {
       req.middleware = {}
-      permissionsService.getPrisonerDetails = jest.fn(() => Promise.resolve(prisonerMock))
+      permissionsService.getPrisonerDetails.mockResolvedValue(prisonerMock)
 
-      permissionsService.getPrisonerPermissions = jest.fn(() => examplePermissions)
+      permissionsService.getPrisonerPermissions.mockReturnValue(examplePermissions)
       permissionsGuard = prisonerPermissionsGuard(permissionsService, {
         requestDependentOn: [PrisonerBasePermission.read],
       })
@@ -155,7 +151,7 @@ describe('PrisonerPermissionsGuard', () => {
 
     it('propagates errors returned by prisoner search api', async () => {
       // typical case is prisoner number is not found
-      permissionsService.getPrisonerDetails = jest.fn(() => {
+      permissionsService.getPrisonerDetails.mockImplementation(() => {
         const error = new SanitisedError('Page Not Found')
         error.responseStatus = 404
         throw error
