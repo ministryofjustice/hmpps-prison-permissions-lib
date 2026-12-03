@@ -138,7 +138,9 @@ Prisoner Search ([see Swagger docs](https://prisoner-search-dev.prison.service.j
 Clients require `ROLE_PERMISSIONS_API__HIGH_PROFILE_PRISONERS__RO` in order to be able to successfully call the
 HMPPS Permissions API ([see Swagger docs](https://permissions-api-dev.hmpps.service.justice.gov.uk/swagger-ui/index.html)).
 
-#### 4. Add the `prisonerPermissionsGuard` middleware to your service's routes:
+#### 4. Add middleware to your service's routes
+
+`prisonerPermissionsGuard` blocks access when one of the given permissions is not granted to the user.
 
 e.g.
 
@@ -159,11 +161,22 @@ router.get(
 
 This guard automatically sets `req.middleware.prisonerData` with prisoner details, if not already provided.
 
+##### 4b. When enabling the HMPPS Permissions API in 2b
+
+`isHighProfilePrisonerMiddleware` can be used to set `res.locals` flags for high-profile prisoners using the permissions api.
+
+- `isHighProfilePrisoner` is true when the prisoner in the request is high-profile.
+- `isHighProfilePrisonerOutsideCaseloads` is true when the prisoner in the request is high-profile,
+  still in prison, but not in user’s caseloads. Always false for non-prison users.
+
+`req.middleware.prisonerData` needs to be set to the prisoner in question
+which is most easily done using the `prisonerPermissionsGuard` above.
+
 #### 5. Ensure you handle 403s as required
 
-If the user does not have the required permissions listed in `requestDependentOn`, then the middleware will
-throw a `PrisonerPermissionError` with a status code of 403. The Typescript Template by default logs the user
-out when encountering an error status of 403,
+If the user does not have the required permissions listed in `requestDependentOn`,
+then the `prisonerPermissionsGuard` middleware will throw a `PrisonerPermissionError` with a status code of 403.
+The Typescript Template by default logs the user out when encountering an error status of 403,
 see [here](https://github.com/ministryofjustice/hmpps-template-typescript/blob/main/server/errorHandler.ts#L9).
 
 #### 6. Make use of the permissions checking utility in your code

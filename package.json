@@ -65,6 +65,7 @@
     "@types/express": "5.0.6",
     "@types/express-session": "1.19.0",
     "@types/jest": "30.0.0",
+    "http-errors": "2.0.1",
     "jest": "30.5.2",
     "lint-staged": "17.6.2",
     "rollup": "4.68.8",
