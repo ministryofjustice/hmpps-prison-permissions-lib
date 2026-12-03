@@ -7,6 +7,8 @@ import {
   PrisonerPermissions,
 } from '../../types/public/permissions/prisoner/PrisonerPermissions'
 import { isGranted } from '../../types/public/permissions/prisoner/PrisonerPermissionsUtils'
+import PermissionsClient from '../../data/hmppsPermissions/PermissionsClient'
+import type { PermissionsClientInterface } from '../../data/hmppsPermissions/interfaces/Client'
 import PrisonerSearchClient from '../../data/hmppsPrisonerSearch/PrisonerSearchClient'
 import type { PrisonerSearchClientInterface } from '../../data/hmppsPrisonerSearch/interfaces/Client'
 import type Prisoner from '../../data/hmppsPrisonerSearch/interfaces/Prisoner'
@@ -30,6 +32,7 @@ import type {
 
 export default class PermissionsService implements PermissionsServiceInterface {
   public static create({
+    permissionsConfig,
     prisonerSearchConfig,
     authenticationClient,
     logger = console,
@@ -37,6 +40,7 @@ export default class PermissionsService implements PermissionsServiceInterface {
     readOnly = false,
   }: PermissionsServiceOptions): PermissionsServiceInterface {
     return new this(
+      permissionsConfig ? new PermissionsClient(logger, permissionsConfig, authenticationClient) : null,
       new PrisonerSearchClient(logger, prisonerSearchConfig, authenticationClient),
       new PermissionsLogger(logger, telemetryClient),
       readOnly,
@@ -44,6 +48,7 @@ export default class PermissionsService implements PermissionsServiceInterface {
   }
 
   private constructor(
+    private readonly permissionsClient: PermissionsClientInterface | null,
     private readonly prisonerSearchClient: PrisonerSearchClientInterface,
     readonly permissionsLogger: PermissionsLogger,
     private readonly readOnly: boolean = false,
@@ -146,6 +151,20 @@ export default class PermissionsService implements PermissionsServiceInterface {
     })
 
     return upgradedPermissions
+  }
+
+  public checkHighProfilePrisonerStatus(prisonerNumber: string): Promise<boolean> {
+    if (!this.permissionsClient) {
+      throw new Error('Permissions client not configured')
+    }
+    return this.permissionsClient.checkHighProfilePrisonerStatus(prisonerNumber)
+  }
+
+  public checkHighProfilePrisonerStatuses(prisonerNumbersToCheck: string[]): Promise<Set<string>> {
+    if (!this.permissionsClient) {
+      throw new Error('Permissions client not configured')
+    }
+    return this.permissionsClient.checkHighProfilePrisonerStatuses(prisonerNumbersToCheck)
   }
 
   public getPrisonerDetails(prisonerNumber: string): Promise<Prisoner> {

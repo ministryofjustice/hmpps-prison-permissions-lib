@@ -11,7 +11,7 @@ import PermissionsService from '../services/permissions/PermissionsService'
 import type { PermissionsServiceInterface } from '../services/permissions/interfaces/PermissionsService'
 import { isGranted } from '../types/public/permissions/prisoner/PrisonerPermissionsUtils'
 import { PermissionCheckStatus } from '../types/internal/permissions/PermissionCheckStatus'
-import { prisonerSearchClientMock } from './ApiClientMocks'
+import { permissionsClientMock, prisonerSearchClientMock } from './ApiClientMocks'
 
 export function userWithActiveCaseLoad(caseLoad: string) {
   return new TestScenarioBuilder(caseLoad) as RolesOrCaseLoadBuilder
@@ -266,6 +266,7 @@ class TestScenarioBuilder implements RolesOrCaseLoadBuilder, RolesBuilder, Priso
 }
 
 export function scenarioTest(permissionUnderTest: PrisonerPermission, scenarios: TestScenarios) {
+  const permissionsClient = permissionsClientMock()
   const prisonerSearchClient = prisonerSearchClientMock()
   let permissionsLogger: PermissionsLogger
 
@@ -275,7 +276,7 @@ export function scenarioTest(permissionUnderTest: PrisonerPermission, scenarios:
     permissionsLogger = { logPermissionCheckStatus: jest.fn() } as unknown as PermissionsLogger
 
     // @ts-expect-error - We are using a private constructor here for testing
-    service = new PermissionsService(prisonerSearchClient, permissionsLogger)
+    service = new PermissionsService(permissionsClient, prisonerSearchClient, permissionsLogger)
   })
 
   describe(`Permission: ${permissionUnderTest}`, () => {

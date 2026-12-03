@@ -1,7 +1,8 @@
 import type { PermissionsServiceInterface } from '../services/permissions/interfaces/PermissionsService'
-import { prisonerMock } from './PrisonerMocks'
+import { permissionsClientMock, prisonerSearchClientMock } from './ApiClientMocks'
 
 export const permissionsServiceMock = (): jest.Mocked<PermissionsServiceInterface> => ({
   getPrisonerPermissions: jest.fn(),
-  getPrisonerDetails: jest.fn(prisonerNumber => Promise.resolve({ ...prisonerMock, prisonerNumber })),
+  ...permissionsClientMock(),
+  ...prisonerSearchClientMock(),
 })

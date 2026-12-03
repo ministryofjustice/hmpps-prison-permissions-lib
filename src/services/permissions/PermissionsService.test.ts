@@ -6,7 +6,7 @@ import { Role } from '../../types/internal/user/Role'
 import { PersonSentenceCalculationPermission } from '../../types/public/permissions/domains/sentenceAndOffence/personSentenceCalculation/PersonSentenceCalculationPermissions'
 import { PrisonerBasePermission } from '../../types/public/permissions/prisoner/PrisonerPermissions'
 import { isGranted } from '../../types/public/permissions/prisoner/PrisonerPermissionsUtils'
-import { prisonerSearchClientMock } from '../../testUtils/ApiClientMocks'
+import { permissionsClientMock, prisonerSearchClientMock } from '../../testUtils/ApiClientMocks'
 import { prisonUserMock } from '../../testUtils/UserMocks'
 import { prisonerMock } from '../../testUtils/PrisonerMocks'
 import PermissionsLogger from './PermissionsLogger'
@@ -14,7 +14,69 @@ import PermissionsService from './PermissionsService'
 
 jest.mock('./PermissionsLogger')
 
-describe('PermissionsService', () => {
+describe('Permissions service creation', () => {
+  it.each([
+    { scenario: 'normal permissions', extraParams: {}, expectReadOnly: false },
+    { scenario: 'read-only permissions', extraParams: { readOnly: true }, expectReadOnly: true },
+  ])(
+    'public static create method should call private constructor for $scenario without permissions api client',
+    ({ extraParams, expectReadOnly }) => {
+      const newService = PermissionsService.create({
+        prisonerSearchConfig: {
+          url: 'http://localhost/prisonerSearch',
+          timeout: { response: 3_000, deadline: 10_000 },
+          agent: { timeout: 3_000 },
+        },
+        authenticationClient: { getToken: jest.fn().mockResolvedValue('token583') },
+        ...extraParams,
+      })
+
+      expect(newService).toHaveProperty('permissionsClient', null)
+      expect(newService).toHaveProperty(
+        'prisonerSearchClient',
+        expect.objectContaining({ getPrisonerDetails: expect.any(Function) }),
+      )
+      expect(newService).toHaveProperty(
+        'permissionsLogger',
+        expect.objectContaining({ logPermissionCheckStatus: expect.any(Function) }),
+      )
+      expect(newService).toHaveProperty('readOnly', expectReadOnly)
+    },
+  )
+
+  it('public static create method should create permissions api client when provided config', () => {
+    const newService = PermissionsService.create({
+      permissionsConfig: {
+        url: 'http://localhost/permissions',
+        timeout: { response: 3_000, deadline: 10_000 },
+        agent: { timeout: 3_000 },
+      },
+      prisonerSearchConfig: {
+        url: 'http://localhost/prisonerSearch',
+        timeout: { response: 3_000, deadline: 10_000 },
+        agent: { timeout: 3_000 },
+      },
+      authenticationClient: { getToken: jest.fn().mockResolvedValue('token583') },
+    })
+
+    expect(newService).toHaveProperty(
+      'permissionsClient',
+      expect.objectContaining({ checkHighProfilePrisonerStatus: expect.any(Function) }),
+    )
+    expect(newService).toHaveProperty(
+      'prisonerSearchClient',
+      expect.objectContaining({ getPrisonerDetails: expect.any(Function) }),
+    )
+    expect(newService).toHaveProperty(
+      'permissionsLogger',
+      expect.objectContaining({ logPermissionCheckStatus: expect.any(Function) }),
+    )
+    expect(newService).toHaveProperty('readOnly', false)
+  })
+})
+
+describe('Permissions service methods', () => {
+  const permissionsClient = permissionsClientMock()
   const prisonerSearchClient = prisonerSearchClientMock()
   const permissionsLogger = jest.mocked(new PermissionsLogger(console))
   let service: PermissionsServiceInterface
@@ -23,31 +85,7 @@ describe('PermissionsService', () => {
     jest.resetAllMocks()
 
     // @ts-expect-error - We are using a private constructor here for testing
-    service = new PermissionsService(prisonerSearchClient, permissionsLogger)
-  })
-
-  describe('service creation', () => {
-    it.each([
-      { scenario: 'normal permissions', extraParams: {}, expectReadOnly: false },
-      { scenario: 'read-only permissions', extraParams: { readOnly: true }, expectReadOnly: true },
-    ])(
-      'public static create method should call private constructor for $scenario',
-      ({ extraParams, expectReadOnly }) => {
-        const newService = PermissionsService.create({
-          prisonerSearchConfig: {
-            url: 'http://localhost/prisonerSearch',
-            timeout: { response: 3_000, deadline: 10_000 },
-            agent: { timeout: 3_000 },
-          },
-          authenticationClient: { getToken: jest.fn().mockResolvedValue('token583') },
-          ...extraParams,
-        })
-
-        expect(newService).toHaveProperty('prisonerSearchClient')
-        expect(newService).toHaveProperty('permissionsLogger')
-        expect(newService).toHaveProperty('readOnly', expectReadOnly)
-      },
-    )
+    service = new PermissionsService(permissionsClient, prisonerSearchClient, permissionsLogger)
   })
 
   describe('getPrisonerPermissions', () => {
@@ -119,7 +157,7 @@ describe('PermissionsService', () => {
 
       beforeEach(() => {
         // @ts-expect-error - We are using a private constructor here for testing
-        readOnlyService = new PermissionsService(prisonerSearchClient, permissionsLogger, true)
+        readOnlyService = new PermissionsService(permissionsClient, prisonerSearchClient, permissionsLogger, true)
       })
 
       it('allows read permissions when readOnly is true', () => {
@@ -307,6 +345,35 @@ describe('PermissionsService', () => {
         expect(isGranted(PrisonerBasePermission.read, permissions)).toBe(true)
         expect(permissionsLogger.logPermissionGrantedByDuplicate).not.toHaveBeenCalled()
       })
+    })
+  })
+
+  describe.each([
+    { method: 'checkHighProfilePrisonerStatus' as const, param: prisonerMock.prisonerNumber as never },
+    { method: 'checkHighProfilePrisonerStatuses' as const, param: [prisonerMock.prisonerNumber] as never },
+  ])('$method', ({ method, param }) => {
+    it('returns result from Permissions client', async () => {
+      const fakeReturnValue = { fakeValue: 123 } as never
+      permissionsClient[method].mockResolvedValue(fakeReturnValue)
+
+      await expect(service[method](param)).resolves.toEqual(fakeReturnValue)
+
+      expect(permissionsClient[method]).toHaveBeenCalledWith(param)
+    })
+
+    it('throws an error when Permissions client is not configured', async () => {
+      const serviceWithoutConfig = PermissionsService.create({
+        prisonerSearchConfig: {
+          url: 'http://localhost/prisonerSearch',
+          timeout: { response: 3_000, deadline: 10_000 },
+          agent: { timeout: 3_000 },
+        },
+        authenticationClient: { getToken: jest.fn().mockResolvedValue('token583') },
+      })
+
+      expect(() => serviceWithoutConfig[method](param)).toThrow('Permissions client not configured')
+
+      expect(permissionsClient[method]).not.toHaveBeenCalled()
     })
   })
 
