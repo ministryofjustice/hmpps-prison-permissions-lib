@@ -38,7 +38,7 @@ export default class PermissionsService implements PermissionsServiceInterface {
     logger = console,
     telemetryClient,
     readOnly = false,
-  }: PermissionsServiceOptions): PermissionsServiceInterface {
+  }: PermissionsServiceOptions): PermissionsService {
     return new this(
       permissionsConfig ? new PermissionsClient(logger, permissionsConfig, authenticationClient) : null,
       new PrisonerSearchClient(logger, prisonerSearchConfig, authenticationClient),

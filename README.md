@@ -147,14 +147,11 @@ e.g.
 ```typescript
 import { PrisonerBasePermission, prisonerPermissionsGuard } from '@ministryofjustice/hmpps-prison-permissions-lib'
 
-...
-
 router.get(
-  '/prisoner/:prisonerNumber/somepage',
-  ...
+  '/prisoner/:prisonerNumber/details',
   prisonerPermissionsGuard(permissionsService, { requestDependentOn: [PrisonerBasePermission.read] }),
-  async (req, res, next) => {
-    ...
+  (req, res) => {
+    // only users with permission are handled
   }
 )
 ```
@@ -169,8 +166,29 @@ This guard automatically sets `req.middleware.prisonerData` with prisoner detail
 - `isHighProfilePrisonerOutsideCaseloads` is true when the prisoner in the request is high-profile,
   still in prison, but not in user’s caseloads. Always false for non-prison users.
 
-`req.middleware.prisonerData` needs to be set to the prisoner in question
-which is most easily done using the `prisonerPermissionsGuard` above.
+NB: `req.middleware.prisonerData` needs to be set to the prisoner in question
+which is most easily done using `prisonerPermissionsGuard` above.
+
+`highProfilePrisonerGuard` can be used to forbid access to high-profile prisoners
+by passing an error to the next request handler.
+
+NB: `res.locals.isHighProfilePrisoner` and `res.locals.isHighProfilePrisonerOutsideCaseloads` need to be set
+which is most easily done using `isHighProfilePrisonerMiddleware` above.
+
+e.g.
+
+```typescript
+router.get(
+  '/prisoner/:prisonerNumber/details',
+  ...
+  prisonerPermissionsGuard(permissionsService, { requestDependentOn: [PrisonerBasePermission.read] }),
+  isHighProfilePrisonerMiddleware(permissionsService),
+  highProfilePrisonerGuard('any'),
+  (req, res) => {
+    // only prisoners who are not high-profile are accessible
+  }
+)
+```
 
 #### 5. Ensure you handle 403s as required
 

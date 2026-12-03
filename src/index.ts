@@ -4,6 +4,7 @@ export { default as PermissionsService } from './services/permissions/Permission
 // Middleware:
 export { default as prisonerPermissionsGuard } from './middleware/PrisonerPermissionsGuard'
 export { isHighProfilePrisonerMiddleware } from './middleware/IsHighProfilePrisonerMiddleware'
+export { highProfilePrisonerGuard } from './middleware/HighProfilePrisonerGuard'
 export { getPrisonerNumberFrom, getPrisonerNumberFromPath } from './middleware/helpers/getPrisonerNumberFunction'
 
 // View:
