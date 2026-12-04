@@ -1,4 +1,5 @@
-import { NextFunction, Request, RequestHandler, Response } from 'express'
+import type { NextFunction, Request, RequestHandler, Response } from 'express'
+import { SanitisedError } from '@ministryofjustice/hmpps-rest-client'
 import prisonerPermissionsGuard from './PrisonerPermissionsGuard'
 import PrisonerPermissionError from '../types/public/errors/PrisonerPermissionError'
 import { prisonUserMock } from '../testUtils/UserMocks'
@@ -9,7 +10,7 @@ import {
   PrisonerPermission,
   PrisonerPermissions,
 } from '../types/public/permissions/prisoner/PrisonerPermissions'
-import PermissionsService from '../services/permissions/PermissionsService'
+import { permissionsServiceMock } from '../testUtils/PermissionsServiceMocks'
 import { prisonerPermissionPaths } from '../types/public/permissions/prisoner/PrisonerPermissionPaths'
 import { setPrisonerPermission } from '../services/permissions/utils/PermissionUtils'
 import { prisonerPermissionsMock } from '../testUtils/PrisonerPermissionsMock'
@@ -23,22 +24,21 @@ let res: Response
 let next: NextFunction
 
 describe('PrisonerPermissionsGuard', () => {
-  let permissionsService: PermissionsService
+  const permissionsService = permissionsServiceMock()
 
   let permissionsGuard: RequestHandler
 
   beforeEach(() => {
+    jest.resetAllMocks()
+
     res = { locals: { user: prisonUserMock } } as Response
-    req = { params: { prisonerNumber: prisonerMock.prisonerNumber }, session: {}, middleware: {} } as unknown as Request
+    req = {
+      params: { prisonerNumber: prisonerMock.prisonerNumber },
+      query: {},
+      session: {},
+      middleware: { prisonerData: prisonerMock },
+    } as unknown as Request
     next = jest.fn()
-
-    permissionsService = {
-      getPrisonerPermissions: jest.fn(),
-      isUserAKeyWorkerAtPrison: jest.fn(),
-      getPrisonerDetails: jest.fn(),
-    } as unknown as PermissionsService
-
-    req.middleware = { prisonerData: prisonerMock }
   })
 
   describe('required permissions checked', () => {
@@ -50,7 +50,7 @@ describe('PrisonerPermissionsGuard', () => {
 
         async function checkPermissionsGuard(permissions: PrisonerPermissions, expectSuccess: boolean) {
           permissionsGuard = prisonerPermissionsGuard(permissionsService, { requestDependentOn: [permission] })
-          permissionsService.getPrisonerPermissions = jest.fn(() => permissions)
+          permissionsService.getPrisonerPermissions.mockReturnValue(permissions)
 
           await permissionsGuard(req, res, next)
 
@@ -71,7 +71,7 @@ describe('PrisonerPermissionsGuard', () => {
         [PrisonerBasePermission.read]: true,
       } as unknown as PrisonerPermissions
 
-      permissionsService.getPrisonerPermissions = jest.fn(() => permissions)
+      permissionsService.getPrisonerPermissions.mockReturnValue(permissions)
 
       permissionsGuard = prisonerPermissionsGuard(permissionsService, {
         requestDependentOn: [PrisonerBasePermission.read, PersonSentenceCalculationPermission.read],
@@ -88,7 +88,7 @@ describe('PrisonerPermissionsGuard', () => {
         [PrisonerBasePermission.read]: true,
       } as unknown as PrisonerPermissions
 
-      permissionsService.getPrisonerPermissions = jest.fn(() => permissions)
+      permissionsService.getPrisonerPermissions.mockReturnValue(permissions)
 
       permissionsGuard = prisonerPermissionsGuard(permissionsService, {
         requestDependentOn: [PrisonerBasePermission.read, PersonSentenceCalculationPermission.read],
@@ -105,7 +105,7 @@ describe('PrisonerPermissionsGuard', () => {
         [PrisonerBasePermission.read]: false,
       } as unknown as PrisonerPermissions
 
-      permissionsService.getPrisonerPermissions = jest.fn(() => permissions)
+      permissionsService.getPrisonerPermissions.mockReturnValue(permissions)
 
       permissionsGuard = prisonerPermissionsGuard(permissionsService, {
         requestDependentOn: [PrisonerBasePermission.read, PersonSentenceCalculationPermission.read],
@@ -119,9 +119,7 @@ describe('PrisonerPermissionsGuard', () => {
 
   describe('prisoner data already available', () => {
     beforeEach(() => {
-      req.middleware = { prisonerData: prisonerMock }
-
-      permissionsService.getPrisonerPermissions = jest.fn(() => examplePermissions)
+      permissionsService.getPrisonerPermissions.mockReturnValue(examplePermissions)
       permissionsGuard = prisonerPermissionsGuard(permissionsService, {
         requestDependentOn: [PrisonerBasePermission.read],
       })
@@ -137,9 +135,9 @@ describe('PrisonerPermissionsGuard', () => {
   describe('prisoner data retrieved from prisoner search', () => {
     beforeEach(() => {
       req.middleware = {}
-      permissionsService.getPrisonerDetails = jest.fn(() => Promise.resolve(prisonerMock))
+      permissionsService.getPrisonerDetails.mockResolvedValue(prisonerMock)
 
-      permissionsService.getPrisonerPermissions = jest.fn(() => examplePermissions)
+      permissionsService.getPrisonerPermissions.mockReturnValue(examplePermissions)
       permissionsGuard = prisonerPermissionsGuard(permissionsService, {
         requestDependentOn: [PrisonerBasePermission.read],
       })
@@ -149,6 +147,50 @@ describe('PrisonerPermissionsGuard', () => {
       await permissionsGuard(req, res, next)
 
       expectRequestAllowed(examplePermissions)
+    })
+
+    it('propagates errors returned by prisoner search api', async () => {
+      // typical case is prisoner number is not found
+      permissionsService.getPrisonerDetails.mockImplementation(() => {
+        const error = new SanitisedError('Page Not Found')
+        error.responseStatus = 404
+        throw error
+      })
+
+      await expect(() => permissionsGuard(req, res, next)).rejects.toThrow('Page Not Found')
+
+      expect(next).not.toHaveBeenCalled()
+    })
+
+    describe('finding the prisoner number in request', () => {
+      it('when it is in the path, ignoring query string', async () => {
+        req.query.prisonerNumber = 'B1234BB'
+
+        await permissionsGuard(req, res, next)
+
+        expectRequestAllowed(examplePermissions)
+        expect(permissionsService.getPrisonerDetails).toHaveBeenCalledWith(prisonerMock.prisonerNumber)
+        expect(permissionsService.getPrisonerDetails).not.toHaveBeenCalledWith('B1234BB')
+      })
+
+      it('when it is in the query string', async () => {
+        delete req.params.prisonerNumber
+        req.query.prisonerNumber = prisonerMock.prisonerNumber
+
+        await permissionsGuard(req, res, next)
+
+        expectRequestAllowed(examplePermissions)
+        expect(permissionsService.getPrisonerDetails).toHaveBeenCalledWith(prisonerMock.prisonerNumber)
+      })
+
+      it('when it is absent', async () => {
+        delete req.params.prisonerNumber
+
+        await permissionsGuard(req, res, next)
+
+        expectRequestFailed('Could not retrieve prisoner data')
+        expect(permissionsService.getPrisonerDetails).not.toHaveBeenCalled()
+      })
     })
   })
 
@@ -169,4 +211,8 @@ function expectRequestAllowed(expected: PrisonerPermissions) {
 
 function expectRequestDenied(failedPermissionChecks: PrisonerPermission[]) {
   expect(next).toHaveBeenCalledWith(new PrisonerPermissionError('Denied permissions', failedPermissionChecks))
+}
+
+function expectRequestFailed(error: string) {
+  expect(next).toHaveBeenCalledWith(new Error(error))
 }

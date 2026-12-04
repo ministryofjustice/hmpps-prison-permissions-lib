@@ -2,6 +2,19 @@
 
 Please use this to capture reasoning behind changes:
 
+## 6.0.0-beta
+
+Adds support for checking whether a person is considered to be a high-profile prisoner.
+This requires additional configuration of the permissions service (see README).
+
+`isHighProfilePrisonerMiddleware` and `highProfilePrisonerGuard` middleware can help control access to
+high-profile prisoners. At this stage, no prisoner permissions are affected by this classification.
+
+If this functionality is not needed, existing configuration and usage should not need to change,
+but it’s worth testing thoroughly.
+
+In terms of the typescript definitions, some public interface types have been relaxed and several new ones are exported.
+
 ## 5.3.1
 
 No real changes, just a maintenance release.

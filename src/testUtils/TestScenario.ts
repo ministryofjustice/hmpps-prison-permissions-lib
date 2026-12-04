@@ -1,16 +1,17 @@
 /* eslint-disable max-classes-per-file */
-import { HmppsUser, PrisonUser } from '../types/internal/user/HmppsUser'
-import Prisoner from '../data/hmppsPrisonerSearch/interfaces/Prisoner'
+import type { HmppsUser, PrisonUser } from '../types/internal/user/HmppsUser'
+import type Prisoner from '../data/hmppsPrisonerSearch/interfaces/Prisoner'
 import { Role } from '../types/internal/user/Role'
-import CaseLoad from '../types/internal/user/CaseLoad'
+import type CaseLoad from '../types/internal/user/CaseLoad'
 import { prisonUserMock } from './UserMocks'
 import { prisonerMock } from './PrisonerMocks'
-import { PrisonerPermission } from '../types/public/permissions/prisoner/PrisonerPermissions'
-import PrisonerSearchClient from '../data/hmppsPrisonerSearch/PrisonerSearchClient'
-import PermissionsLogger from '../services/permissions/PermissionsLogger'
+import type { PrisonerPermission } from '../types/public/permissions/prisoner/PrisonerPermissions'
+import type PermissionsLogger from '../services/permissions/PermissionsLogger'
 import PermissionsService from '../services/permissions/PermissionsService'
+import type { PermissionsServiceInterface } from '../services/permissions/interfaces/PermissionsService'
 import { isGranted } from '../types/public/permissions/prisoner/PrisonerPermissionsUtils'
 import { PermissionCheckStatus } from '../types/internal/permissions/PermissionCheckStatus'
+import { permissionsClientMock, prisonerSearchClientMock } from './ApiClientMocks'
 
 export function userWithActiveCaseLoad(caseLoad: string) {
   return new TestScenarioBuilder(caseLoad) as RolesOrCaseLoadBuilder
@@ -265,17 +266,17 @@ class TestScenarioBuilder implements RolesOrCaseLoadBuilder, RolesBuilder, Priso
 }
 
 export function scenarioTest(permissionUnderTest: PrisonerPermission, scenarios: TestScenarios) {
-  let prisonerSearchClient: PrisonerSearchClient
+  const permissionsClient = permissionsClientMock()
+  const prisonerSearchClient = prisonerSearchClientMock()
   let permissionsLogger: PermissionsLogger
 
-  let service: PermissionsService
+  let service: PermissionsServiceInterface
 
   beforeEach(() => {
-    prisonerSearchClient = { getPrisonerDetails: jest.fn() } as unknown as PrisonerSearchClient
     permissionsLogger = { logPermissionCheckStatus: jest.fn() } as unknown as PermissionsLogger
 
     // @ts-expect-error - We are using a private constructor here for testing
-    service = new (PermissionsService as unknown)(prisonerSearchClient, permissionsLogger)
+    service = new PermissionsService(permissionsClient, prisonerSearchClient, permissionsLogger)
   })
 
   describe(`Permission: ${permissionUnderTest}`, () => {

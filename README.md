@@ -70,8 +70,7 @@ npm install @ministryofjustice/hmpps-prison-permissions-lib
 The permissions service should be created just like any other of your services. It requires the following:
 
 * `prisonerSearchConfig`: [Prisoner Search](https://github.com/ministryofjustice/hmpps-prisoner-search) configuration
-  conforming to the `hmpps-typescript-lib`'
-  s
+  conforming to the `hmpps-typescript-lib`’s
   `ApiConfig` [interface](https://github.com/ministryofjustice/hmpps-typescript-lib/blob/main/packages/rest-client/src/main/types/ApiConfig.ts)
 * `authenticationClient`: An `AuthenticationClient` instance (
   see [hmpps-typescript-lib](https://github.com/ministryofjustice/hmpps-typescript-lib/blob/main/packages/auth-clients/src/main/AuthenticationClient.ts))
@@ -85,11 +84,12 @@ The permissions service should be created just like any other of your services. 
 e.g.
 
 ```typescript
+import { AuthenticationClient } from '@ministryofjustice/hmpps-auth-clients'
 import { PermissionsService } from '@ministryofjustice/hmpps-prison-permissions-lib'
 
 ...
 
-const prisonPermissionsService = PermissionsService.create({
+const permissionsService = PermissionsService.create({
   prisonerSearchConfig: config.apis.prisonerSearchApi,
   authenticationClient: new AuthenticationClient(config.apis.hmppsAuth, logger, tokenStore),
   logger,
@@ -97,40 +97,111 @@ const prisonPermissionsService = PermissionsService.create({
 })
 ```
 
-#### 3. Ensure your client has the role `ROLE_VIEW_PRISONER_DATA`...
+##### 2b. Optionally, enable checking with the HMPPS Permissions API
 
-...in order to be able to successfully call Prisoner
-Search ([see Swagger docs](https://prisoner-search-dev.prison.service.justice.gov.uk/swagger-ui/index.html)).
+This exposes functionality to check whether a given person is a high-profile prisoner.
 
-#### 4. Add the `prisonerPermissionsGuard` middleware to your service's routes:
+NB: While currently optional, this step may become mandatory in a future major version.
+
+When creating the service, provide this extra parameter:
+
+* `permissionsConfig`: [Permissions API](https://github.com/ministryofjustice/hmpps-permissions-api) configuration
+  conforming to the `hmpps-typescript-lib`’s
+  `ApiConfig` [interface](https://github.com/ministryofjustice/hmpps-typescript-lib/blob/main/packages/rest-client/src/main/types/ApiConfig.ts)
+
+e.g.
+
+```typescript
+import { AuthenticationClient } from '@ministryofjustice/hmpps-auth-clients'
+import { PermissionsService } from '@ministryofjustice/hmpps-prison-permissions-lib'
+
+...
+
+const permissionsService = PermissionsService.create({
+  permissionsConfig: config.apis.permissionsApi,
+  prisonerSearchConfig: config.apis.prisonerSearchApi,
+  authenticationClient: new AuthenticationClient(config.apis.hmppsAuth, logger, tokenStore),
+  logger,
+  telemetryClient,
+})
+```
+
+See 3b for the additional role that is required.
+
+#### 3. Ensure your client has the necessary roles
+
+All clients require `ROLE_VIEW_PRISONER_DATA` in order to be able to successfully call
+Prisoner Search ([see Swagger docs](https://prisoner-search-dev.prison.service.justice.gov.uk/swagger-ui/index.html)).
+
+##### 3b. When enabling the HMPPS Permissions API in 2b
+
+Clients require `ROLE_PERMISSIONS_API__HIGH_PROFILE_PRISONERS__RO` in order to be able to successfully call the
+HMPPS Permissions API ([see Swagger docs](https://permissions-api-dev.hmpps.service.justice.gov.uk/swagger-ui/index.html)).
+
+#### 4. Add middleware to your service's routes
+
+`prisonerPermissionsGuard` blocks access when one of the given permissions is not granted to the user.
 
 e.g.
 
 ```typescript
 import { PrisonerBasePermission, prisonerPermissionsGuard } from '@ministryofjustice/hmpps-prison-permissions-lib'
 
-...
+router.get(
+  '/prisoner/:prisonerNumber/details',
+  prisonerPermissionsGuard(permissionsService, { requestDependentOn: [PrisonerBasePermission.read] }),
+  (req, res) => {
+    // only users with permission are handled
+  }
+)
+```
 
-get(
-  `prisoner/{prisonerNumber}/somepage`,
+This guard automatically sets `req.middleware.prisonerData` with prisoner details, if not already provided.
+
+##### 4b. When enabling the HMPPS Permissions API in 2b
+
+`isHighProfilePrisonerMiddleware` can be used to set `res.locals` flags for high-profile prisoners using the permissions api.
+
+- `isHighProfilePrisoner` is true when the prisoner in the request is high-profile.
+- `isHighProfilePrisonerOutsideCaseloads` is true when the prisoner in the request is high-profile,
+  still in prison, but not in user’s caseloads. Always false for non-prison users.
+
+NB: `req.middleware.prisonerData` needs to be set to the prisoner in question
+which is most easily done using `prisonerPermissionsGuard` above.
+
+`highProfilePrisonerGuard` can be used to forbid access to high-profile prisoners
+by passing an error to the next request handler.
+
+NB: `res.locals.isHighProfilePrisoner` and `res.locals.isHighProfilePrisonerOutsideCaseloads` need to be set
+which is most easily done using `isHighProfilePrisonerMiddleware` above.
+
+e.g.
+
+```typescript
+router.get(
+  '/prisoner/:prisonerNumber/details',
   ...
-    prisonerPermissionsGuard(permissionsService, { requestDependentOn: [PrisonerBasePermission.read] }),
-  async (req, res, next) => {
-  ...
+  prisonerPermissionsGuard(permissionsService, { requestDependentOn: [PrisonerBasePermission.read] }),
+  isHighProfilePrisonerMiddleware(permissionsService),
+  highProfilePrisonerGuard('any'),
+  (req, res) => {
+    // only prisoners who are not high-profile are accessible
+  }
+)
 ```
 
 #### 5. Ensure you handle 403s as required
 
-If the user does not have the required permissions listed in `requestDependentOn`, then the middleware will
-throw a `PrisonerPermissionError` with a status code of 403. The Typescript Template by default logs the user
-out when encountering an error status of 403,
+If the user does not have the required permissions listed in `requestDependentOn`,
+then the `prisonerPermissionsGuard` middleware will throw a `PrisonerPermissionError` with a status code of 403.
+The Typescript Template by default logs the user out when encountering an error status of 403,
 see [here](https://github.com/ministryofjustice/hmpps-template-typescript/blob/main/server/errorHandler.ts#L9).
 
 #### 6. Make use of the permissions checking utility in your code
 
 You can check if a particular permission is granted in your code simply by using the isGranted method, for example:
 
-```js
+```typescript
 isGranted(PrisonerMoneyPermission.read, res.locals.prisonerPermissions)
 ```
 
@@ -140,20 +211,37 @@ You also can check permissions directly in nunjucks templates by:
 
 * Configuring the nunjucks environment in your `nunjucksSetup.ts` file or equivalent:
 
-```js
-// Enable permissions checking in templates:
-setupNunjucksPermissions(njkEnv)
-```
+  ```typescript
+  // Enable permissions checking in templates:
+  setupNunjucksPermissions(njkEnv)
+  ```
 
 * Using the permissions check in the template, for example:
 
-```nunjucks
-{% if isGranted(PrisonerMoneyPermission.read, prisonerPermissions) %}
- ...
-{% endif %}
-```
+  ```nunjucks
+  {% if isGranted(PrisonerMoneyPermission.read, prisonerPermissions) %}
+    ...
+  {% endif %}
+  ```
 
 To mock permissions in your tests, follow [these instructions](readme/mocking.md).
+
+#### 8. Make use of PermissionsService methods that call HMPPS apis on your behalf
+
+If not using the guard from step 4, you can retrieve details from prisoner search:
+
+```typescript
+permissionsService.getPrisonerDetails(prisonerNumber)
+```
+
+##### 8b. When enabling the HMPPS Permissions API in 2b
+
+You can check whether a prisoner, or a group, are considered to be high-profile.
+
+```typescript
+permissionsService.checkHighProfilePrisonerStatus(prisonerNumber)
+permissionsService.checkHighProfilePrisonerStatuses(prisonerNumbersToCheck)
+```
 
 ## For library developers:
 
