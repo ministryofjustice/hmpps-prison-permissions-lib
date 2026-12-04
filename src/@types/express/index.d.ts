@@ -1,27 +1,22 @@
-import { HmppsUser } from '../../types/internal/user/HmppsUser'
-import Prisoner from '../../data/hmppsPrisonerSearch/interfaces/Prisoner'
-import { PrisonerPermissions } from '../../types/public/permissions/prisoner/PrisonerPermissions'
+import type Prisoner from '../../data/hmppsPrisonerSearch/interfaces/Prisoner'
+import type { HmppsUser } from '../../types/internal/user/HmppsUser'
+import type { LocalsExtension } from '../../types/public/middleware'
 
 export declare global {
   namespace Express {
     interface Request {
       middleware?: {
+        /** Prisoner in context set by prisonerPermissionsGuard from prisoner-search */
         prisonerData?: Prisoner
+
+        /** Used by prisonerPermissionsGuard if set */
         duplicatePrisonerData?: Prisoner[]
       }
     }
 
-    interface Locals {
+    interface Locals extends LocalsExtension {
+      /** Current user set in HMPPS templated projects */
       user: HmppsUser
-      prisonerPermissions?: PrisonerPermissions
-
-      /** Set to true by `isHighProfilePrisonerMiddleware` when the prisoner in the request is high-profile. */
-      isHighProfilePrisoner?: boolean
-      /**
-       * Set to true by `isHighProfilePrisonerMiddleware` is true when the prisoner in the request is high-profile,
-       * still in prison, but not in user’s caseloads. Always false for non-prison users.
-       */
-      isHighProfilePrisonerOutsideCaseloads?: boolean
     }
   }
 }
