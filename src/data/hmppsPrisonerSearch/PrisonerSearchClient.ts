@@ -8,6 +8,7 @@ export default class PrisonerSearchClient extends RestClient implements Prisoner
     super('Prisoner Search', config, logger, authenticationClient)
   }
 
+  /** Get a prisoner’s details */
   getPrisonerDetails(prisonerNumber: string): Promise<Prisoner> {
     return this.get<Prisoner>({ path: `/prisoner/${prisonerNumber}` }, asSystem())
   }

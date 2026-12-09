@@ -2,7 +2,7 @@
 
 Please use this to capture reasoning behind changes:
 
-## 6.0.0-beta
+## 6.0.0
 
 Adds support for checking whether a person is considered to be a high-profile prisoner.
 This requires additional configuration of the permissions service (see README).

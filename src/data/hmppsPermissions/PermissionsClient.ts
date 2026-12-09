@@ -11,11 +11,13 @@ export default class PermissionsClient extends RestClient implements Permissions
     super('Permissions', config, logger, authenticationClient)
   }
 
+  /** True when given prisoner number is for a high-profile prisoner */
   async checkHighProfilePrisonerStatus(prisonerNumber: string): Promise<boolean> {
     const highProfilePrisoners = await this.checkHighProfilePrisonerStatuses([prisonerNumber])
     return highProfilePrisoners.has(prisonerNumber)
   }
 
+  /** Returns a subset of prisoner numbers for high-profile prisoners (may be an empty set) */
   async checkHighProfilePrisonerStatuses(prisonerNumbersToCheck: string[]): Promise<Set<string>> {
     if (!prisonerNumbersToCheck || prisonerNumbersToCheck.length === 0) {
       return new Set()

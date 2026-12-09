@@ -55,10 +55,23 @@ const nunjucksEnums: Record<PrisonerPermission, object> = {
   ...nunjucksEnum({ XRayBodyScansPermission }),
 }
 
+/*
+The minimal interface of `nunjucks.Environment` needed,
+otherwise would have to add `nunjuck` explicitly to production dependencies.
+*/
 interface NunjucksEnvironment {
   addGlobal: (name: string, value: unknown) => NunjucksEnvironment
 }
 
+/**
+ * Apply to a `nunjucks` environment to add globals for permissions checking.
+ *
+ * ```nunjucks
+ * {% if isGranted(PrisonerMoneyPermission.read, prisonerPermissions) %}
+ *   ...
+ * {% endif %}
+ * ```
+ */
 export default function setupNunjucksPermissions(njkEnv: NunjucksEnvironment) {
   njkEnv.addGlobal('isGranted', isGranted)
   Object.entries(nunjucksEnums).forEach(([key, value]) => njkEnv.addGlobal(key, value))

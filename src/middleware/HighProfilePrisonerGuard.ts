@@ -25,10 +25,12 @@ import { SanitisedError } from '@ministryofjustice/hmpps-rest-client'
  * ```
  */
 export function highProfilePrisonerGuard(
+  /** Should this middleware forbid only high-profile prisoners outside the user’s caseloads or any high-profile prisoner? */
   forbid: 'outside-caseloads' | 'any',
   {
     errorHandler = pageNotFound,
   }: {
+    /** What should happen when forbidding access? Defaults to passing a 404 Page Not Found type error to the next request handler. */
     errorHandler?: ErrorRequestHandler
   } = {},
 ): RequestHandler {
@@ -53,6 +55,7 @@ export function highProfilePrisonerGuard(
 
 type ErrorType = Parameters<typeof highProfilePrisonerGuard>[0]
 
+/** Mimics an HMPPS REST api client returning a 404 */
 const pageNotFound: ErrorRequestHandler = (_err: ErrorType, _req, _res, next): void => {
   const error = new SanitisedError('Page Not Found')
   error.responseStatus = 404
