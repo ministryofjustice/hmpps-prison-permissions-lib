@@ -54,6 +54,7 @@ export default class PermissionsService implements PermissionsServiceInterface {
     private readonly readOnly: boolean = false,
   ) {}
 
+  /** Calculates a user’s permissions for the given prisoner */
   public getPrisonerPermissions({
     user,
     prisoner,
@@ -153,6 +154,7 @@ export default class PermissionsService implements PermissionsServiceInterface {
     return upgradedPermissions
   }
 
+  /** True when given prisoner number is for a high-profile prisoner */
   public checkHighProfilePrisonerStatus(prisonerNumber: string): Promise<boolean> {
     if (!this.permissionsClient) {
       throw new Error('Permissions client not configured')
@@ -160,6 +162,7 @@ export default class PermissionsService implements PermissionsServiceInterface {
     return this.permissionsClient.checkHighProfilePrisonerStatus(prisonerNumber)
   }
 
+  /** Returns a subset of prisoner numbers for high-profile prisoners (may be an empty set) */
   public checkHighProfilePrisonerStatuses(prisonerNumbersToCheck: string[]): Promise<Set<string>> {
     if (!this.permissionsClient) {
       throw new Error('Permissions client not configured')
@@ -167,6 +170,7 @@ export default class PermissionsService implements PermissionsServiceInterface {
     return this.permissionsClient.checkHighProfilePrisonerStatuses(prisonerNumbersToCheck)
   }
 
+  /** Get a prisoner’s details */
   public getPrisonerDetails(prisonerNumber: string): Promise<Prisoner> {
     return this.prisonerSearchClient.getPrisonerDetails(prisonerNumber)
   }

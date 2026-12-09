@@ -6,15 +6,28 @@ import type { PrisonerPermission } from '../types/public/permissions/prisoner/Pr
 import { isGranted } from '../types/public/permissions/prisoner/PrisonerPermissionsUtils'
 import { type GetPrisonerNumberFunction, getPrisonerNumberFrom } from './helpers/getPrisonerNumberFunction'
 
+interface PermissionsGuardOptions {
+  /**
+   * Permissions that this request requires; when any are missing,
+   * the request fails by passing a `PrisonerPermissionError` to the error handler.
+   * Cannot be an empty list.
+   */
+  requestDependentOn: PrisonerPermission[]
+
+  /**
+   * An optional utility to retrieve the prisoner number from the request to be able to select the prisoner in context.
+   * By default, looks in `req.params.prisonerNumber` or, failing that, in `req.query.prisonerNumber`
+   */
+  getPrisonerNumberFunction?: GetPrisonerNumberFunction
+}
+
+/**
+ * Middleware to block access when a user is denied permissions on the given prisoner.
+ */
 export default function prisonerPermissionsGuard(
   permissionsService: PermissionsServiceInterface,
-  options: {
-    requestDependentOn: PrisonerPermission[]
-    getPrisonerNumberFunction?: GetPrisonerNumberFunction
-  },
+  { requestDependentOn, getPrisonerNumberFunction = getPrisonerNumberFrom }: PermissionsGuardOptions,
 ) {
-  const { requestDependentOn, getPrisonerNumberFunction = getPrisonerNumberFrom } = options
-
   if (!requestDependentOn?.length) throw Error('Unprotected route, must provide at least one dependent permission')
 
   return async (req: Request, res: Response, next: NextFunction) => {
