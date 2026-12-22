@@ -55,6 +55,8 @@ import { inUsersCaseLoadScenarios } from './scenarios/shared/InUsersCaseLoadScen
 import { PrisonerSpecificRisksPermission } from '../../types/public/permissions/domains/prisonerSpecific/prisonerSpecificRisks/PrisonerSpecificRisksPermissions'
 import { incentiveLevelHistoryReadScenarios } from './scenarios/domains/prisonerSpecific/prisonerIncentives/IncentiveLevelHistoryReadScenarios'
 import { csraAssessmentHistoryReadScenarios } from './scenarios/domains/prisonerSpecific/prisonerSpecificRisks/CsraAssessmentHistoryReadScenarios'
+import { csraAssessmentEditScenarios } from './scenarios/domains/prisonerSpecific/prisonerSpecificRisks/CsraAssessmentEditScenarios'
+import { csraReviewEditScenarios } from './scenarios/domains/prisonerSpecific/prisonerSpecificRisks/CsraReviewEditScenarios'
 import { PrisonerMovesPermission } from '../../types/public/permissions/domains/runningAPrison/prisonerMoves/PrisonerMovesPermissions'
 import baseCheckAndUserHasRoleScenarios from './scenarios/shared/BaseCheckAndUserHasRoleScenarios'
 import { contactsReadCheckScenarios } from './scenarios/shared/contactsReadCheckScenarios'
@@ -220,6 +222,8 @@ describe('Prisoner Profile Contract Tests', () => {
 
       describe('Prisoner Specific Risks', () => {
         scenarioTests<PrisonerSpecificRisksPermission>({
+          [PrisonerSpecificRisksPermission.edit_csra_assessment]: csraAssessmentEditScenarios,
+          [PrisonerSpecificRisksPermission.edit_csra_review]: csraReviewEditScenarios,
           [PrisonerSpecificRisksPermission.read_csra_rating]: baseCheckScenarios,
           [PrisonerSpecificRisksPermission.read_csra_assessment_history]: csraAssessmentHistoryReadScenarios,
         })

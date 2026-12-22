@@ -2,6 +2,14 @@
 
 Please use this to capture reasoning behind changes:
 
+## 6.1.0
+
+Added CSRA edit permissions for editing a prisoner’s CSRA assessment and review.
+
+These permissions require the prisoner to be in one of the user’s active case loads and the matching DPS role:
+`ROLE_CSRA__ASSESSMENT_EDIT` or `ROLE_CSRA__REVIEW_EDIT`. Released prisoners, restricted patients, and transferring
+prisoners cannot be edited.
+
 ## 6.0.0
 
 Adds support for checking whether a person is considered to be a high-profile prisoner.
