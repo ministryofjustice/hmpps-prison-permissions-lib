@@ -110,6 +110,8 @@ export const prisonerPermissionsMock: PrisonerPermissions = {
         'prisoner:prisoner-alerts:edit': false,
       },
       prisonerSpecificRisks: {
+        'prisoner:csra-assessment:edit': false,
+        'prisoner:csra-review:edit': false,
         'prisoner:csra-rating:read': false,
         'prisoner:csra-assessment-history:read': false,
       },

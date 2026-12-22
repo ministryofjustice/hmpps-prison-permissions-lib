@@ -10,6 +10,8 @@ export enum Role {
   ContactsAuthoriser = 'ROLE_CONTACTS_AUTHORISER',
   CreateCategorisation = 'ROLE_CREATE_CATEGORISATION',
   CreateRecategorisation = 'ROLE_CREATE_RECATEGORISATION',
+  CsraAssessmentEdit = 'ROLE_CSRA__ASSESSMENT_EDIT',
+  CsraReviewEdit = 'ROLE_CSRA__REVIEW_EDIT',
   DeleteSensitiveCaseNotes = 'ROLE_DELETE_SENSITIVE_CASE_NOTES',
   DietAndAllergiesEdit = 'ROLE_DIET_AND_FOOD_ALLERGIES_EDIT',
   DpsApplicationDeveloper = 'ROLE_DPS_APPLICATION_DEVELOPER',
