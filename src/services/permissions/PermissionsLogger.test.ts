@@ -1,4 +1,4 @@
-import Logger from 'bunyan'
+import type Logger from 'bunyan'
 import { TelemetryClient } from '../../types/public/telemetry/TelemetryClient'
 import PermissionsLogger from './PermissionsLogger'
 import { PrisonUser } from '../../types/internal/user/HmppsUser'
